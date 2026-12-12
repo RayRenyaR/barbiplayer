@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BarbiPlayer</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/dances/morrocoya_dance.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- filtro svg global suavizado para efecto boiled / squigglevision en bordes y trazos -->
+  <svg class="svg-filters" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="boil-filter" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence
+          id="boil-turbulence"
+          type="turbulence"
+          baseFrequency="0.015"
+          numOctaves="2"
+          seed="1"
+          result="noise"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="noise"
+          scale="1.35"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- capa ambiental suave derivada de la caratula actual -->
+  <div class="ambient-layer" id="ambient-layer" aria-hidden="true"></div>
+
+  <!-- fondo en cuadricula animada con desplazamiento infinito abajo-izquierda -->
+  <div class="dance-bg" id="dance-bg" aria-hidden="true"></div>
+
+  <div class="app-shell" id="app-shell">
+    <!-- panel izquierdo: ingreso de link y lista de descargas -->
+    <aside class="panel queue-panel" id="queue-panel" aria-label="Panel de descargas">
+      <form class="download-form" id="download-form" autocomplete="off">
+        <label class="sr-only" for="url-input">Link de audio</label>
+        <input
+          type="url"
+          id="url-input"
+          class="retro-input"
+          placeholder="LINK"
+          required
+        >
+        <button type="submit" class="retro-btn orange-btn" id="download-btn">
+          DESCARGAR
+        </button>
+        <p class="form-feedback" id="form-feedback" aria-live="polite"></p>
+      </form>
+
+      <section class="queue-box">
+        <div class="queue-box-header">
+          <h2 class="section-title">DESCARGAS</h2>
+          <span class="queue-count" id="queue-count">0</span>
+        </div>
+
+        <div class="queue-actions" id="queue-actions">
+          <button type="button" class="queue-action-btn" id="clear-failed-btn" title="Quitar descargas con error">
+            Limpiar fallidas
+          </button>
+          <button type="button" class="queue-action-btn" id="clear-done-btn" title="Quitar descargas completadas">
+            Limpiar listas
+          </button>
+          <button type="button" class="queue-action-btn is-danger" id="clear-all-btn" title="Limpiar toda la cola">
+            Limpiar todo
+          </button>
+        </div>
+
+        <div class="queue-list" id="queue-list">
+          <p class="empty-hint">No hay descargas en cola.</p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- panel derecho: cabecera, visualizador/biblioteca y controles -->
+    <main class="panel player-panel">
+      <header class="player-header">
+        <button
+          type="button"
+          class="icon-btn menu-btn"
+          id="menu-btn"
+          aria-label="Alternar vista de biblioteca"
+          aria-expanded="false"
+          title="Biblioteca"
+        >
+          <svg viewBox="0 0 28 24" width="28" height="24" aria-hidden="true">
+            <line x1="2" y1="4" x2="26" y2="4" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+            <line x1="2" y1="12" x2="26" y2="12" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+            <line x1="2" y1="20" x2="26" y2="20" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <h1 class="app-title">
+          <span class="title-main">BARBI</span><span class="title-sub">PLAYER</span>
+        </h1>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="icon-btn theme-btn"
+            id="theme-toggle-btn"
+            aria-label="Cambiar modo oscuro o claro"
+            title="Modo oscuro"
+          >
+            <svg id="theme-moon-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" />
+            </svg>
+            <svg id="theme-sun-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" hidden>
+              <circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2.6" />
+              <line x1="12" y1="2.5" x2="12" y2="5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+              <line x1="12" y1="19" x2="12" y2="21.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+              <line x1="2.5" y1="12" x2="5" y2="12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+              <line x1="19" y1="12" x2="21.5" y2="12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+              <line x1="5.3" y1="5.3" x2="7.1" y2="7.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+              <line x1="16.9" y1="16.9" x2="18.7" y2="18.7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+              <line x1="18.7" y1="5.3" x2="16.9" y2="7.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+              <line x1="7.1" y1="16.9" x2="5.3" y2="18.7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="small-toggle-btn"
+            id="queue-toggle-btn"
+            aria-label="Mostrar u ocultar panel de descargas"
+            title="Mostrar u ocultar descargas"
+          >
+            DESCARGAS
+          </button>
+        </div>
+      </header>
+
+      <div class="header-divider"></div>
+
+      <!-- area central: canvas del visualizador + vista de biblioteca -->
+      <div class="stage-area">
+        <div class="visualizer-wrap" id="visualizer-wrap">
+          <div class="visualizer-cover-bg" id="visualizer-cover-bg" aria-hidden="true"></div>
+          <canvas id="visualizer-canvas" aria-label="Visualizador de musica"></canvas>
+
+          <!-- estado vacio limpio con opcion de probar mp3 local -->
+          <div class="empty-overlay" id="empty-overlay">
+            <p class="empty-overlay-text">Sin canciones cargadas aun</p>
+            <button type="button" class="retro-btn lime-btn" id="empty-local-btn">
+              CARGAR MP3 LOCAL
+            </button>
+          </div>
+        </div>
+
+        <section class="library-view" id="library-view" aria-hidden="true" aria-label="Biblioteca de canciones">
+          <div class="library-toolbar">
+            <h2 class="library-title">BIBLIOTECA</h2>
+            <button type="button" class="retro-btn lime-btn compact-btn" id="library-local-btn">
+              CARGAR MP3 LOCAL
+            </button>
+          </div>
+          <div class="library-list" id="library-list">
+            <p class="empty-hint">Todavia no hay canciones descargadas.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- zona inferior: titulo con marquesina, barra de progreso y controles -->
+      <footer class="player-controls">
+        <div class="track-meta">
+          <div class="track-title-marquee" id="track-title-marquee">
+            <p class="track-title" id="track-title">SIN REPRODUCCION</p>
+          </div>
+          <p class="track-artist" id="track-artist">Pega un link o carga un mp3 local</p>
+        </div>
+
+        <div class="progress-area">
+          <input
+            type="range"
+            id="progress-bar"
+            class="progress-bar"
+            min="0"
+            max="100"
+            value="0"
+            step="0.1"
+            aria-label="Progreso de la cancion"
+          >
+          <div class="time-row">
+            <span id="current-time">0:00</span>
+            <span id="total-time">0:00</span>
+          </div>
+        </div>
+
+        <div class="transport-row">
+          <button type="button" class="transport-btn" id="prev-btn" aria-label="Cancion anterior" title="Anterior">
+            <svg viewBox="0 0 40 36" width="38" height="34" aria-hidden="true">
+              <polygon points="34,4 8,18 34,32" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <button type="button" class="transport-btn play-btn" id="play-btn" aria-label="Reproducir o pausar" title="Reproducir / Pausar">
+            <svg id="play-icon" viewBox="0 0 40 36" width="38" height="34" aria-hidden="true">
+              <polygon points="8,4 34,18 8,32" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" />
+            </svg>
+            <svg id="pause-icon" viewBox="0 0 40 36" width="38" height="34" aria-hidden="true" hidden>
+              <rect x="8" y="5" width="8" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="3.6" />
+              <rect x="24" y="5" width="8" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="3.6" />
+            </svg>
+          </button>
+
+          <button type="button" class="transport-btn" id="next-btn" aria-label="Cancion siguiente" title="Siguiente">
+            <svg viewBox="0 0 40 36" width="38" height="34" aria-hidden="true">
+              <polygon points="6,4 32,18 6,32" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- selector oculto para probar el visualizador con un mp3 local -->
+  <input type="file" id="local-file-input" accept="audio/mpeg,audio/*" hidden>
+  <audio id="audio-player" crossorigin="anonymous" preload="metadata"></audio>
+
+  <script src="/app.js"></script>
+</body>
+</html>

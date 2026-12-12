@@ -1,0 +1,16 @@
+# entornos virtuales y cache de python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# descargas y estado local del usuario
+storage/library/*.mp3
+storage/library/*.jpg
+storage/index.json
+storage/queue.json
+
+# artefactos de compilacion
+dist/
+build/
